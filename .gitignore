@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.ipynb_checkpoints/
 .coverage
 htmlcov/
 
@@ -48,6 +49,7 @@ temp/
 
 # Private or restricted data
 data/private/
+data/raw/private/
 data/confidential/
 private_data/
 secrets/
