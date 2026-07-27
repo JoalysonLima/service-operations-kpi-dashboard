@@ -20,6 +20,7 @@ The planned solution will provide a governed view of service orders so that oper
 
 ## Planned Technologies
 
+- Python
 - PostgreSQL
 - SQL
 - Power BI
@@ -38,7 +39,7 @@ Version 1.0 is planned to cover:
 - SLA targets based on priority and service type, measured in elapsed hours;
 - completion, backlog, overdue backlog, resolution time, cancellation, cost, satisfaction, and rework analysis;
 - assignment to either an internal technician or an external provider;
-- role-oriented reporting for Operations, Service Coordination, and Finance/Procurement;
+- role-oriented reporting for executive, operational, regional, and vendor/procurement stakeholders;
 - performance comparisons accompanied by workload volume and complexity context.
 
 Detailed boundaries are documented in [docs/project_scope.md](docs/project_scope.md), and metric definitions are documented in [docs/business_rules.md](docs/business_rules.md).

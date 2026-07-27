@@ -17,17 +17,25 @@ Version 1.0 is intended to:
 
 ## Personas
 
-### Operations Manager
+### Operations Director
 
-Needs an executive view of demand, completion, SLA performance, resolution time, backlog, overdue work, satisfaction, and rework to identify trends and prioritise improvements.
+Needs an executive view of service demand, delivery performance, cost, customer outcomes, and regional trends to set priorities and monitor operational health.
 
-### Service Coordinator
+### Service Operations Manager
 
-Needs actionable visibility into open workload, assignment, priority, service type, SLA deadlines, and ageing to coordinate daily service delivery.
+Needs a governed view of completion, SLA performance, resolution time, backlog, overdue work, satisfaction, and rework to manage service delivery and prioritise improvements.
 
-### Finance/Procurement Manager
+### Regional Manager
 
-Needs visibility into completed-order cost, internal versus external delivery, provider activity, and service context to support cost control and supplier discussions.
+Needs visibility into demand, backlog, SLA outcomes, customer experience, and delivery capacity for the customers and service operations within a region.
+
+### Vendor and Procurement Manager
+
+Needs visibility into estimated and actual cost, internal versus external delivery, provider activity, and service context to support cost control and supplier discussions.
+
+### Secondary Operational User: Service Coordinator
+
+Needs actionable visibility into open workload, assignment, priority, service type, SLA deadlines, delay reasons, and ageing to coordinate daily service delivery.
 
 ## Business Questions
 
@@ -40,9 +48,11 @@ The planned solution should help answer:
 5. What is the backlog as of 2025-12-31, and how much of it is overdue?
 6. How long do completed orders take to resolve?
 7. What are the actual costs of completed service orders, expressed in GBP?
-8. How do internal technicians and external providers compare when volume and complexity are shown alongside outcomes?
-9. What satisfaction patterns are visible among rated orders?
-10. How frequently does completed work lead to a linked rework order?
+8. How do estimated and actual costs vary for eligible completed work?
+9. How do demand and service outcomes vary by region and customer?
+10. How do internal technicians and external providers compare when volume and complexity are shown alongside outcomes?
+11. What satisfaction patterns are visible among rated orders?
+12. How frequently does completed work lead to a linked rework order?
 
 ## Included Scope
 
@@ -50,26 +60,31 @@ The planned solution should help answer:
 - Fixed analysis date of 2025-12-31 for point-in-time backlog and overdue logic.
 - A future synthetic dataset of approximately 25,000 service orders.
 - One fact-table row per service order.
-- Statuses: `Open`, `Assigned`, `In Progress`, `Completed`, and `Cancelled`.
+- Statuses: `Open`, `Assigned`, `In Progress`, `On Hold`, `Completed`, and `Cancelled`.
+- `On Hold` orders remain in backlog, and the elapsed-hours SLA clock does not pause while they are on hold in version 1.0.
+- Region and customer context.
+- Service type, priority, and complexity level.
+- Delay reason when applicable.
+- Opening, start, completion, and SLA due timestamps.
+- Estimated and actual cost in GBP.
 - Assignment to one internal technician or one external provider, never both for the same order.
 - Priority and service type as inputs to the SLA target.
 - SLA targets measured in elapsed hours.
-- Order opening and completion dates sufficient to derive resolution time.
 - Backlog, overdue backlog, completion, cancellation, SLA, cost, satisfaction, and rework analysis.
-- Actual cost in GBP, required for completed orders.
-- Satisfaction ratings on a 1-to-5 scale, with missing ratings retained as null.
 - Rework represented by a new order linked to its original order.
+- Customer ratings on a 1-to-5 scale, with missing ratings retained as null.
 - Performance rankings restricted initially to assignees with at least 20 completed orders.
 - PostgreSQL as the planned database platform and Power BI as the planned reporting platform.
 
 ## Out of Scope
 
 - Real, production, personal, confidential, or client-identifiable data.
-- Live integrations with service-management, finance, HR, or procurement systems.
+- Real-time or live integrations with service-management, finance, HR, or procurement systems.
 - Real-time or streaming reporting.
 - Predictive modelling, forecasting, optimisation, or machine learning.
 - Automated alerting or workflow execution.
-- Workforce scheduling, route optimisation, or inventory management.
+- Detailed status history or event-level process mining.
+- Workforce scheduling, routing, route optimisation, or inventory management.
 - A composite score for technicians or external providers.
 - Contract negotiation, supplier risk scoring, or financial-accounting reconciliation.
 - Row-level security, enterprise identity integration, or production deployment.
@@ -103,7 +118,7 @@ Version 1.0 will be considered successful when:
 - missing satisfaction ratings remain null and are not treated as zero;
 - rework links can be traced from the new order to the original order;
 - performance comparisons show eligible volume and relevant complexity context;
-- the report addresses the defined business questions for all three personas;
+- the report addresses the defined business questions for the four primary personas and supports the secondary operational user;
 - no sensitive or non-synthetic data is included.
 
 ## Version 1.0 Limitations
