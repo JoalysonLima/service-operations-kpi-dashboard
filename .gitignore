@@ -1,0 +1,77 @@
+# Python bytecode and tooling caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Python build artefacts
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# IDE and editor settings
+.idea/
+.vscode/
+*.code-workspace
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Backups and temporary files
+*.bak
+*.backup
+*.old
+*.orig
+*.temp
+*.tmp
+*.cache
+tmp/
+temp/
+
+# Private or restricted data
+data/private/
+data/confidential/
+private_data/
+secrets/
+
+# Local databases, PostgreSQL storage, and database dumps
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.gz
+pgdata/
+
+# Power BI local and temporary artefacts
+.pbi/localCache/
+.pbi/cache/
+~$*.pbix
+*.pbix.tmp
+
+# Microsoft Office temporary and lock files
+~$*
+*.asd
+
+# Operating-system metadata
+.DS_Store
+Thumbs.db
+desktop.ini
