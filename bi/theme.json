@@ -1,0 +1,13 @@
+{
+  "name": "Northbridge",
+  "dataColors": [
+    "#4F54E8",
+    "#17B89C",
+    "#F69070",
+    "#152344",
+    "#8897EF"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#152344",
+  "tableAccent": "#4F54E8"
+}

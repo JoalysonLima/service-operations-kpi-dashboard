@@ -14,8 +14,10 @@ DEFINE
     MEASURE 'Runs'[Prior profit] = CALCULATE([Operating profit], DATEADD('Dates'[work_date], -1, MONTH))
     MEASURE 'Runs'[Profit MoM] = DIVIDE([Operating profit] - [Prior profit], [Prior profit])
     MEASURE 'Runs'[Profit check] = ROUND([Operating profit] - SUM(Runs[profit_p]) / 100, 2)
+    MEASURE 'Runs'[Quality net annual] = CALCULATE([Quality benefit], REMOVEFILTERS()) - 25000
+    MEASURE 'Runs'[Repair net annual] = CALCULATE([Repair benefit], REMOVEFILTERS()) - 9000
 EVALUATE
-ROW("Profit GBP", [Operating profit], "Revenue GBP", [Revenue], "Delta", [Profit check])
+ROW("Profit GBP", [Operating profit], "Revenue GBP", [Revenue], "Delta", [Profit check], "Quality net", [Quality net annual], "Repair net", [Repair net annual])
 EVALUATE
 SUMMARIZECOLUMNS('Dates'[Month], 'Lines'[line_id],
     "Profit GBP", [Operating profit], "Delta", [Profit check],
