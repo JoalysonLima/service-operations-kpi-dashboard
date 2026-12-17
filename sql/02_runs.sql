@@ -1,7 +1,9 @@
 CREATE VIEW runs AS
 WITH volume AS (
- SELECT p.*,speed,price_p,cost_p,(480-downtime)*speed AS gross
+ SELECT p.*,speed,price_p*price_idx/100-discount_p AS price_p,
+ cost_p*cost_idx/100 AS cost_p,(240-downtime)*speed AS gross
  FROM production p JOIN product USING(sku) JOIN line USING(line_id)
+ JOIN channel USING(channel_id) JOIN calendar USING(day_id) JOIN trading_year USING(yr)
 ), output_qty AS (
  SELECT *,gross*reject_pct/100 AS rejects FROM volume
 ), dispatch AS (
@@ -19,7 +21,7 @@ WITH volume AS (
  sold*price_p AS revenue_p,gross*cost_p AS variable_p
  FROM capacity
 )
-SELECT day_id,line_id,sku,plan,demand,downtime,gross,rejects,good,sold,shortage,surplus,
+SELECT day_id,line_id,channel_id,sku,plan,demand,downtime,gross,rejects,good,sold,shortage,surplus,
  revenue_p,variable_p,fixed_p,revenue_p-variable_p-fixed_p AS profit_p,
  extra*price_p-((extra*100+99-reject_pct)/(100-reject_pct))*cost_p AS repair_p,
  saved*price_p AS quality_p

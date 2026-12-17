@@ -1,6 +1,6 @@
 -- Fail on a broken reconciliation, including missing runs.
 CREATE TEMP TABLE assertions (ok integer NOT NULL CHECK(ok=1));
-INSERT INTO assertions SELECT CASE WHEN COUNT(*)=730 AND COUNT(DISTINCT day_id)=365
+INSERT INTO assertions SELECT CASE WHEN COUNT(*)=14608 AND COUNT(DISTINCT day_id)=1826
  AND SUM(CASE WHEN gross<>good+rejects OR sold+shortage<>demand
  OR sold+surplus<>good OR surplus*shortage<>0 OR sold<0
  OR profit_p<>revenue_p-variable_p-fixed_p
@@ -11,7 +11,7 @@ DROP TABLE assertions;
 SELECT COUNT(*) AS runs,SUM(gross) AS gross,SUM(good) AS good,SUM(sold) AS sold,
  SUM(revenue_p) AS revenue_p,SUM(profit_p) AS profit_p,
  SUM(repair_p)-900000 AS repair_net_p,SUM(quality_p)-2500000 AS quality_net_p
-FROM runs;
+FROM runs JOIN calendar USING(day_id) WHERE yr=2025;
 
 WITH monthly AS (
  SELECT substr(CAST(work_date AS text),1,7) AS period,line_id,
