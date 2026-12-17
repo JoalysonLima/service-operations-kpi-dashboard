@@ -77,3 +77,7 @@ pgdata/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+**/.pbi/unappliedChanges.json

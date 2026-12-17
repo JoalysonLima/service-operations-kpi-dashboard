@@ -1,0 +1,31 @@
+DEFINE
+    MEASURE 'Runs'[Revenue] = SUM(Runs[revenue_p]) / 100
+    MEASURE 'Runs'[Variable cost] = SUM(Runs[variable_p]) / 100
+    MEASURE 'Runs'[Contribution] = [Revenue] - [Variable cost]
+    MEASURE 'Runs'[Operating profit] = [Contribution] - SUM(Runs[fixed_p]) / 100
+    MEASURE 'Runs'[Margin] = DIVIDE([Operating profit], [Revenue])
+    MEASURE 'Runs'[Packs sold] = SUM(Runs[sold])
+    MEASURE 'Runs'[Plan attainment] = DIVIDE(SUM(Runs[good]), SUM(Runs[plan]))
+    MEASURE 'Runs'[Reject rate] = DIVIDE(SUM(Runs[rejects]), SUM(Runs[gross]))
+    MEASURE 'Runs'[Unfilled packs] = SUM(Runs[shortage])
+    MEASURE 'Runs'[Surplus packs] = SUM(Runs[surplus])
+    MEASURE 'Runs'[Repair benefit] = SUM(Runs[repair_p]) / 100
+    MEASURE 'Runs'[Quality benefit] = SUM(Runs[quality_p]) / 100
+    MEASURE 'Runs'[Prior profit] = CALCULATE([Operating profit], DATEADD('Dates'[work_date], -1, MONTH))
+    MEASURE 'Runs'[Profit MoM] = DIVIDE([Operating profit] - [Prior profit], [Prior profit])
+    MEASURE 'Runs'[Profit check] = ROUND([Operating profit] - SUM(Runs[profit_p]) / 100, 2)
+    MEASURE 'Runs'[Quality net annual] = CALCULATE([Quality benefit], REMOVEFILTERS(), 'Dates'[yr] = 2025) - 25000
+    MEASURE 'Runs'[Repair net annual] = CALCULATE([Repair benefit], REMOVEFILTERS(), 'Dates'[yr] = 2025) - 9000
+    MEASURE 'Runs'[Demand fulfilled] = DIVIDE([Packs sold], SUM(Runs[demand]))
+    MEASURE 'Runs'[Profit PY] = CALCULATE([Operating profit], SAMEPERIODLASTYEAR('Dates'[work_date]))
+    MEASURE 'Runs'[Profit YoY] = DIVIDE([Operating profit] - [Profit PY], [Profit PY])
+    MEASURE 'Runs'[Revenue YoY] = VAR PY = CALCULATE([Revenue], SAMEPERIODLASTYEAR('Dates'[work_date])) RETURN DIVIDE([Revenue] - PY, PY)
+    MEASURE 'Runs'[Margin pp] = VAR PY = CALCULATE([Margin], SAMEPERIODLASTYEAR('Dates'[work_date])) RETURN IF(NOT ISBLANK(PY), 100 * ([Margin] - PY))
+    MEASURE 'Runs'[Fulfilment pp] = VAR PY = CALCULATE([Demand fulfilled], SAMEPERIODLASTYEAR('Dates'[work_date])) RETURN IF(NOT ISBLANK(PY), 100 * ([Demand fulfilled] - PY))
+EVALUATE
+SUMMARIZECOLUMNS('Dates'[yr], "Profit GBP", [Operating profit], "Revenue GBP", [Revenue], "Delta", [Profit check], "Quality net", [Quality net annual], "Repair net", [Repair net annual])
+EVALUATE
+SUMMARIZECOLUMNS('Dates'[Month], 'Lines'[line_id],
+    "Profit GBP", [Operating profit], "Delta", [Profit check],
+    "Change", [Profit MoM], "Repair", [Repair benefit], "Quality", [Quality benefit])
+ORDER BY 'Dates'[Month], 'Lines'[line_id]

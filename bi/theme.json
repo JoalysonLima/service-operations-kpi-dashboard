@@ -1,0 +1,12 @@
+{
+  "name": "Northbridge Light",
+  "dataColors": [
+    "#7647F6",
+    "#32BCEB",
+    "#506AFA",
+    "#FFB739"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#15151B",
+  "tableAccent": "#7647F6"
+}
