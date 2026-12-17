@@ -14,10 +14,16 @@ DEFINE
     MEASURE 'Runs'[Prior profit] = CALCULATE([Operating profit], DATEADD('Dates'[work_date], -1, MONTH))
     MEASURE 'Runs'[Profit MoM] = DIVIDE([Operating profit] - [Prior profit], [Prior profit])
     MEASURE 'Runs'[Profit check] = ROUND([Operating profit] - SUM(Runs[profit_p]) / 100, 2)
-    MEASURE 'Runs'[Quality net annual] = CALCULATE([Quality benefit], REMOVEFILTERS()) - 25000
-    MEASURE 'Runs'[Repair net annual] = CALCULATE([Repair benefit], REMOVEFILTERS()) - 9000
+    MEASURE 'Runs'[Quality net annual] = CALCULATE([Quality benefit], REMOVEFILTERS(), 'Dates'[yr] = 2025) - 25000
+    MEASURE 'Runs'[Repair net annual] = CALCULATE([Repair benefit], REMOVEFILTERS(), 'Dates'[yr] = 2025) - 9000
+    MEASURE 'Runs'[Demand fulfilled] = DIVIDE([Packs sold], SUM(Runs[demand]))
+    MEASURE 'Runs'[Profit PY] = CALCULATE([Operating profit], SAMEPERIODLASTYEAR('Dates'[work_date]))
+    MEASURE 'Runs'[Profit YoY] = DIVIDE([Operating profit] - [Profit PY], [Profit PY])
+    MEASURE 'Runs'[Revenue YoY] = VAR PY = CALCULATE([Revenue], SAMEPERIODLASTYEAR('Dates'[work_date])) RETURN DIVIDE([Revenue] - PY, PY)
+    MEASURE 'Runs'[Margin pp] = VAR PY = CALCULATE([Margin], SAMEPERIODLASTYEAR('Dates'[work_date])) RETURN IF(NOT ISBLANK(PY), 100 * ([Margin] - PY))
+    MEASURE 'Runs'[Fulfilment pp] = VAR PY = CALCULATE([Demand fulfilled], SAMEPERIODLASTYEAR('Dates'[work_date])) RETURN IF(NOT ISBLANK(PY), 100 * ([Demand fulfilled] - PY))
 EVALUATE
-ROW("Profit GBP", [Operating profit], "Revenue GBP", [Revenue], "Delta", [Profit check], "Quality net", [Quality net annual], "Repair net", [Repair net annual])
+SUMMARIZECOLUMNS('Dates'[yr], "Profit GBP", [Operating profit], "Revenue GBP", [Revenue], "Delta", [Profit check], "Quality net", [Quality net annual], "Repair net", [Repair net annual])
 EVALUATE
 SUMMARIZECOLUMNS('Dates'[Month], 'Lines'[line_id],
     "Profit GBP", [Operating profit], "Delta", [Profit check],

@@ -4,6 +4,7 @@ let
     Typed = Table.TransformColumnTypes(Raw, {
         {"day_id", Int64.Type},
         {"line_id", type text},
+        {"channel_id", Int64.Type},
         {"sku", type text},
         {"plan", Int64.Type},
         {"demand", Int64.Type},
