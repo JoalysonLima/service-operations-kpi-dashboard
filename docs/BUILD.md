@@ -1,6 +1,6 @@
 # Laboratório • produção e rentabilidade
 
-Use o inglês no relatório para o portfólio internacional. Esta trilha explica cada decisão em português. Os valores abaixo são sintéticos. As consultas foram conferidas em SQLite substituindo apenas a soma de data pelo equivalente date('2025-01-01','+'||(n-1)||' days'). A execução nativa no PostgreSQL e o relatório no Desktop ainda precisam de validação.
+Use o inglês no relatório para o portfólio internacional. Esta trilha explica cada decisão em português. Os valores abaixo são sintéticos. As consultas foram conferidas em SQLite adaptando soma de datas e EXTRACT. A execução nativa no PostgreSQL e o relatório no Desktop ainda precisam de validação.
 
 ## 1 • Ambiente Windows
 
@@ -26,15 +26,15 @@ psql -h localhost -U postgres -d northbridge -v ON_ERROR_STOP=1 -f sql/03_checks
 psql -h localhost -U postgres -d northbridge -v ON_ERROR_STOP=1 -f sql/04_regression.sql
 ```
 
-Leia a CTE recursiva que gera os dias. CROSS JOIN cria dois registros por dia. A chave composta impede duplicar uma linha no mesmo dia. A view agrega os atributos de produto e velocidade sem multiplicar registros. Percorra o cálculo com este teste.
+Leia a CTE recursiva que gera os dias. CROSS JOIN cria oito registros por dia. A chave composta impede duplicar um lote da mesma linha e canal no mesmo dia. A view agrega os atributos de produto e velocidade sem multiplicar registros. Percorra o cálculo com este teste.
 
 ```sql
-SELECT * FROM runs WHERE day_id = 91 AND line_id = 'L2';
+SELECT * FROM runs WHERE day_id = 1552 AND line_id = 'L2';
 SELECT line_id, SUM(shortage), SUM(surplus), SUM(profit_p)/100.0 AS profit_gbp
 FROM runs GROUP BY line_id ORDER BY line_id;
 ```
 
-L1 deve mostrar 31.772 faltas e £456.312,40 de lucro. L2 deve mostrar 67.952 e £573.215,80. A linha mais lucrativa também perde mais pedidos em unidades. Verifique volume e mix antes de atribuir a diferença à eficiência. A consulta mensal em 03 usa LAG dentro de cada linha. Janeiro não tem comparação.
+O primeiro teste deve retornar dois lotes em 01/04/2025. O segundo soma os cinco anos. Use 03 para comparar meses consecutivos por linha e 04 para validar sazonalidade e totais.
 
 Para leitura no Power BI, no psql conectado ao northbridge crie uma conta dedicada. Use a solicitação interativa de senha.
 
@@ -43,51 +43,49 @@ CREATE ROLE factory_reader LOGIN;
 \password factory_reader
 GRANT CONNECT ON DATABASE northbridge TO factory_reader;
 GRANT USAGE ON SCHEMA public TO factory_reader;
-GRANT SELECT ON calendar, line, product, runs TO factory_reader;
+GRANT SELECT ON calendar, line, product, channel, runs TO factory_reader;
 ```
 
 ## 3 • Power Query
 
-No Desktop, abra Transformar dados → Nova fonte → Consulta em branco → Editor avançado. Crie uma consulta para cada arquivo em [query](../bi/query), com o nome exato sem extensão. Cole o conteúdo inteiro. Se mudou host ou porta, ajuste as quatro fontes. Escolha autenticação de banco de dados e factory_reader. [Conector PostgreSQL](https://learn.microsoft.com/power-query/connectors/postgresql).
+No Desktop, abra Transformar dados → Nova fonte → Consulta em branco → Editor avançado. Crie uma consulta para cada arquivo em [query](../bi/query), com o nome exato sem extensão. Cole o conteúdo inteiro. Se mudou host ou porta, ajuste as cinco fontes. Escolha autenticação de banco de dados e factory_reader. [Conector PostgreSQL](https://learn.microsoft.com/power-query/connectors/postgresql).
 
 |Consulta|Verificação antes de fechar e aplicar|
 |---|---|
-|Dates|365 datas distintas, tipo Data, Month de 2025-01 a 2025-12|
-|Products|2 SKUs sem espaços, preço e custo em pence|
-|Lines|2 códigos, velocidades 4 e 5|
-|Runs|730 registros, quantidades inteiras, zero erros|
+|Dates|1.826 datas distintas, tipo Data, Month de 2021-01 a 2025-12|
+|Products|4 SKUs sem espaços, preço e custo base de 2021 em pence|
+|Lines|4 códigos, velocidades 4 e 5|
+|Channels|2 canais, desconto em pence|
+|Runs|14.608 registros, quantidades inteiras, zero erros|
 
 Use Importação. Ative perfil e qualidade das colunas. Não remova duplicatas para esconder erros. Investigue a chave no SQL. Não importe production junto com runs.
 
 ## 4 • Modelo e DAX
 
-Na exibição Modelo remova relações automáticas indevidas. Crie Dates[day_id], Products[sku] e Lines[line_id] no lado 1, cada uma ligada à coluna homônima de Runs no lado muitos. Filtro único da dimensão para Runs, relações ativas. Marque Dates como tabela de datas usando work_date. Oculte chaves técnicas da fato e campos monetários brutos.
+Na exibição Modelo remova relações automáticas indevidas. Crie Dates[day_id], Products[sku] , Lines[line_id] e Channels[channel_id] no lado 1, cada uma ligada à coluna homônima de Runs no lado muitos. Filtro único da dimensão para Runs, relações ativas. Marque Dates como tabela de datas usando work_date. Oculte chaves técnicas da fato e campos monetários brutos.
 
-Na exibição de consulta DAX cole [validate.dax](../bi/validate.dax). Execute e confira as duas tabelas. Use a opção de atualizar o modelo com as alterações ou crie as 17 medidas em Modelagem → Nova medida, uma por vez, usando o nome sem colchetes seguido de = e a expressão. DEFINE sozinho não persiste medidas. Use separadores DAX padrão. Formate valores em £ com duas casas, taxas em % e contagens como inteiros. Use Profit MoM apenas em meses completos consecutivos, sem total. Exija Profit check zero nas 24 combinações de mês e linha.
+Na exibição de consulta DAX cole [validate.dax](../bi/validate.dax). Execute e confira as duas tabelas. Use a opção de atualizar o modelo com as alterações ou crie as 23 medidas em Modelagem → Nova medida, uma por vez, usando o nome sem colchetes seguido de = e a expressão. DEFINE sozinho não persiste medidas. Use separadores DAX padrão. Formate valores em £ com duas casas, taxas em % e contagens como inteiros. Use Profit MoM apenas em meses completos consecutivos, sem total. Exija Profit check zero nas 240 combinações de mês e linha.
 
 ## 5 • Relatório
 
-Importe [theme.json](../bi/theme.json) em Exibição → Temas → Procurar temas. Use página personalizada 1440 × 810, fundo #F1F4FA, Segoe UI e margens de 40 px. O [SVG](../bi/overview.svg) é uma referência estática. Construa gráficos nativos para manter interatividade e acessibilidade. Use formas arredondadas atrás dos visuais, navegador de páginas e o rótulo Synthetic em todas as páginas.
+Importe [theme.json](../bi/theme.json) em Exibição → Temas. Use 1440 × 940, fundo #F6F7FA, cartões arredondados brancos e destaque #15151B. Reproduza o [SVG](../bi/overview.svg) com visuais nativos. A imagem é uma prévia estática de 2025. Configure navegador de páginas e segmentadores de ano único, linha e canal. Mantenha Synthetic visível.
 
-|Página|Construção e teste|
-|---|---|
-|Overview|Segmentadores Month, line_id e label. Quatro cartões de 328 × 134 em y=178 com Operating profit, Revenue, Margin e Packs sold. Colunas por Month com Operating profit em milhares, destaque abr–jun. À direita use barras para Quality net annual e Repair net annual, sempre com título anual fixo. Rodapé com conclusão do ano identificada como fixa.|
-|Production|Matriz Month → line_id → label com Plan attainment, Reject rate, Unfilled packs e Surplus packs. Gráfico combinado de downtime em soma e Reject rate em eixo secundário por mês. Filtre L2 e compare abril com março. Use tooltip com gross e good.|
-|Investment|Cascata de receita até lucro usando subtotais e custos com sinal negativo ou matriz com Revenue, Variable cost, Contribution e Operating profit. Compare Quality benefit e Repair benefit por linha em barras agrupadas. Exiba os custos únicos em texto e os dois cartões líquidos anuais separados dos benefícios filtrados.|
+1. Overview • cartões Operating profit, Revenue, Margin e Demand fulfilled com minigráficos por mo. Exiba Profit YoY e Revenue YoY como percentuais. Margin pp e Fulfilment pp já estão em pontos percentuais. Combine colunas cinza Profit PY e linha violeta Operating profit no mesmo eixo por mo. Ordene as linhas por Demand fulfilled, crie matriz por label e rosca por Revenue. Use yr=2025 inicialmente.
+2. Production • abra Month por linha e produto. Compare Reject rate, downtime, Unfilled packs, Surplus packs e Plan attainment. Isole L2 no segundo trimestre de 2025. Compare com 2024 e controle o mix. Em 2021 deixe comparações anuais em branco.
+3. Channels • use channel_name nas colunas de uma matriz com receita, margem, volume e atendimento. Compare por SKU. O desconto por unidade não explica sozinho a diferença, pois demanda e sobras também variam.
+4. Investment • compare Repair benefit e Quality benefit por mês. Exiba Quality net annual e Repair net annual apenas em cartões rotulados «2025 completo • todos os canais». Esses dois cartões ignoram filtros. Selecionar L1 deve zerar Repair benefit. Não some os cenários.
 
-Sincronize segmentadores. Selecione L1 e confirme Repair benefit zero. Os dois valores líquidos anuais ignoram filtros por desenho e só valem para o conjunto fixo de 2025. Limpe filtros, atualize e confira os totais.
+## 6 • Reconciliação
 
-## 6 • Decisão e evidência
+|Ano|Receita GBP|Lucro GBP|Unidades vendidas|
+|---|---:|---:|---:|
+|2021|7483558.04|1010499.60|2450365|
+|2022|7899738.98|705600.67|2488638|
+|2023|8647541.89|1080794.11|2523450|
+|2024|9177669.35|1444808.71|2560065|
+|2025|9523238.22|1750227.32|2586090|
 
-|Controle anual|Esperado|
-|---|---:|
-|Produção bruta / boa / vendida|1.442.537 / 1.378.105 / 1.360.381|
-|Receita / lucro operacional|£4.241.189,05 / £1.029.528,20|
-|Margem|24,27%|
-|Qualidade antes e depois de £25.000|£60.659,90 / £35.659,90|
-|Reparo antes e depois de £9.000|£11.422,44 / £2.422,44|
-
-O segundo trimestre perdeu 40.340 unidades de demanda. Isso inclui outras causas além da falha. Simule reduzir rejeição em dois pontos percentuais sem elevar a produção bruta. O piloto de qualidade precisa realizar cerca de 41,2% do benefício previsto para cobrir o custo. O reparo precisa de 78,8%. Priorize qualidade, acompanhe quatro semanas comparáveis por SKU e linha, valide venda incremental e refaça a conta antes de investir. A hipótese de vender cada unidade recuperada até o limite contratado precisa ser confirmada.
+Em 2025, confira 2.916.562 produzidas, 2.795.223 aprovadas e 2.784.564 demandadas. O lucro do varejo deve ser £1.139.608,62 e o do atacado £610.618,70. Os totais da consulta DAX são anuais. Valide os dois cenários com 03.
 
 ## 7 • Histórico de execução pessoal
 
@@ -101,8 +99,8 @@ git commit -m "feat: persist Power Query model and active relationships"
 git add bi docs/evidence
 git commit -m "test: reconcile DAX totals and monthly line results"
 git add bi docs/evidence
-git commit -m "feat: deliver three interactive report pages and filter tests"
+git commit -m "feat: deliver four interactive report pages and filter tests"
 git push -u origin lab/desktop-validation
 ```
 
-Execute cada par apenas quando a entrega correspondente existir. Abra uma revisão contra a branch de origem. Na entrevista demonstre a linha 91/L2, altere um filtro e explique por que recuperar capacidade sem demanda não aumenta o lucro.
+Execute cada par apenas quando a entrega correspondente existir. Abra uma revisão contra a branch de origem. Na entrevista demonstre a operação 1552/L2, altere um filtro e explique por que recuperar capacidade sem demanda não aumenta o lucro.
