@@ -4,7 +4,7 @@ A fictional UK chilled-food plant has four packing lines and a fixed dispatch wi
 
 **100% synthetic data.** No employer records, real prices, personnel or performance claims. The service-oriented repository slug is historical.
 
-[Business case](docs/project_scope.md) · [Metric definitions](docs/business_rules.md) · [Build guide (PT-BR)](docs/BUILD.md)
+[Business case](docs/project_scope.md) · [Metric definitions](docs/business_rules.md)
 
 ![Executive report design using simulated results](bi/overview.svg)
 
