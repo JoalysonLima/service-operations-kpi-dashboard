@@ -21,6 +21,4 @@ Pilot on matched production days. Record sealed packs, rejects, orders fulfilled
 
 Retail and wholesale buy separately labelled packs. Unsold lots cannot be relabelled before dispatch. Planning must decide how to allocate capacity before packing. Compare the slower L1 and L4 with the faster lines. Test whether moving the most constrained SKU to a faster line would displace more profitable output. No reallocation savings are assumed.
 
-The simulated cost shock in 2022 compresses margins despite revenue growth. Repricing follows in 2023. By 2025 profit grows while fulfilment falls. Review shortages alongside surplus by SKU, day and channel before funding more capacity.
-
-The 2025 quality case returns £95,250.66 before a £25,000 quote. The sealer case returns £7,134.99 before a £9,000 quote. Pilot quality first and revisit the repair quote. Benefits assume confirmed demand is convertible and the scenarios overlap. These are model outputs, not realised savings.
+How do the 2022 input cost shock and subsequent repricing affect margins and order fulfilment? Compare a £25,000 quality programme with a £9,000 sealer repair using 2025 demand and costs. Evaluate each option independently.
