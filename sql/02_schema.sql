@@ -43,3 +43,37 @@ CREATE TABLE sales_channel (
     unit_discount NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (unit_discount >= 0),
     is_active BOOLEAN NOT NULL DEFAULT TRUE
 );
+
+-- ============================================================
+-- Table: trading_year
+-- Description: Store annual economic and demand parameters
+-- ============================================================
+
+CREATE TABLE trading_year (
+    trading_year SMALLINT PRIMARY KEY,
+    price_index NUMERIC(6, 2) NOT NULL CHECK (price_index > 0),
+    cost_index NUMERIC(6, 2) NOT NULL CHECK (cost_index > 0 ),
+    demand_index NUMERIC(6, 2) NOT NULL CHECK (demand_index > 0),
+    fixed_cost_per_batch NUMERIC(10, 2) NOT NULL CHECK (fixed_cost_per_batch >= 0)
+);
+
+-- ============================================================
+-- Table: calendar
+-- Description: Store calendar attributes for time-based analysis
+-- ============================================================
+
+CREATE TABLE calendar (
+    calendar_date DATE PRIMARY KEY,
+    trading_year SMALLINT NOT NULL 
+        REFERENCES trading_year(trading_year)
+        CHECK (trading_year = EXTRACT(YEAR FROM calendar_date)),
+    quarter_number SMALLINT NOT NULL CHECK (quarter_number BETWEEN 1 AND 4),
+    month_number SMALLINT NOT NULL CHECK (month_number BETWEEN 1 AND 12),
+    month_name VARCHAR(10) NOT NULL,
+    week_number SMALLINT NOT NULL CHECK (week_number BETWEEN 1 AND 53),
+    day_of_month SMALLINT NOT NULL CHECK (day_of_month BETWEEN 1 AND 31),
+    day_of_week SMALLINT NOT NULL CHECK (day_of_week BETWEEN 1 AND 7),
+    day_name VARCHAR(10) NOT NULL,
+    is_weekend BOOLEAN NOT NULL,
+    season VARCHAR(10) NOT NULL CHECK (season IN ('Spring', 'Summer', 'Autumn', 'Winter'))
+);
