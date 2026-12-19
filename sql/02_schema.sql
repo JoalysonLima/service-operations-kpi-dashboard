@@ -77,3 +77,41 @@ CREATE TABLE calendar (
     is_weekend BOOLEAN NOT NULL,
     season VARCHAR(10) NOT NULL CHECK (season IN ('Spring', 'Summer', 'Autumn', 'Winter'))
 );
+
+-- ============================================================
+-- Table: production
+-- Description: Store daily production batches, demand,
+-- operational downtime and quality losses
+-- ============================================================
+
+CREATE TABLE production (
+    production_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    production_date DATE NOT NULL 
+        REFERENCES calendar(calendar_date),
+    product_id INTEGER NOT NULL 
+        REFERENCES product(product_id),
+    line_id INTEGER NOT NULL 
+        REFERENCES production_line(line_id),
+    channel_id INTEGER NOT NULL
+        REFERENCES sales_channel(channel_id),
+    planned_quantity INTEGER NOT NULL CHECK (planned_quantity > 0),
+    demand_quantity INTEGER NOT NULL CHECK (demand_quantity >= 0),
+    scheduled_minutes SMALLINT NOT NULL DEFAULT 240 CHECK (scheduled_minutes = 240),
+    downtime_minutes SMALLINT NOT NULL DEFAULT 0 CHECK (downtime_minutes >= 0),
+    fault_minutes SMALLINT NOT NULL DEFAULT 0 CHECK (fault_minutes >= 0),
+    produced_quantity INTEGER NOT NULL CHECK (produced_quantity >= 0),
+    rejected_quantity INTEGER NOT NULL CHECK (rejected_quantity >= 0),
+
+    -- Business rules and integrity constraints
+    CONSTRAINT chk_downtime
+        CHECK (downtime_minutes <= scheduled_minutes),
+
+    CONSTRAINT chk_fault_minutes
+        CHECK (fault_minutes <= downtime_minutes),
+
+    CONSTRAINT chk_rejected_quantity
+        CHECK (rejected_quantity <= produced_quantity),
+
+    CONSTRAINT uq_production_batch
+        UNIQUE (production_date, line_id, channel_id)
+);
