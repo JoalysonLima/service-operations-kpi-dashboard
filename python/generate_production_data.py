@@ -52,6 +52,7 @@ def create_database_engine() -> Engine:
 
     return engine
 
+
 # Load reference data
 def load_reference_data(engine: Engine) -> dict[str, pd.DataFrame]:
     """Load reference tables from PostgreSQL."""
@@ -101,6 +102,11 @@ def load_reference_data(engine: Engine) -> dict[str, pd.DataFrame]:
                 connection
             )
 
+            if df.empty:
+                raise ValueError(
+                f"Reference table '{name}' returned no records."
+            )
+
             reference_data[name] = df
 
             logger.info(
@@ -111,21 +117,172 @@ def load_reference_data(engine: Engine) -> dict[str, pd.DataFrame]:
 
     return reference_data
 
+
+# Generate production schedule
+def generate_production_schedule(
+    reference_data: dict[str, pd.DataFrame]
+) -> pd.DataFrame:
+    """Generate daily production batches."""
+
+    logger.info("Generating production schedule.")
+
+    # 1. Load reference DataFrames
+    calendar = reference_data["calendar"].copy()
+
+    lines = reference_data["production_lines"][
+        ["line_id", "line_code", "units_per_minute"]
+    ]
+
+    channels = reference_data["sales_channels"][
+        ["channel_id", "channel_name", "unit_discount"]
+    ]
+
+    trading_years = reference_data["trading_years"]
+
+    # 2. Convert dates
+    calendar["calendar_date"] = pd.to_datetime(
+        calendar["calendar_date"]
+    )
+
+    # 3. Generate production schedule
+    schedule = (
+        calendar
+        .merge(lines, how="cross")
+        .merge(channels, how="cross")
+    )
+
+    # 4. Add economic parameters
+    schedule = schedule.merge(
+        trading_years,
+        on="trading_year",
+        how="left",
+        validate="many_to_one"
+    )
+
+    # 5. Rename columns
+    schedule = schedule.rename(
+        columns={"calendar_date": "production_date"}
+    )
+
+    schedule["scheduled_minutes"] = 240
+
+    # 6. Validate expected number of batches
+    expected_batches = len(calendar) * len(lines) * len(channels)
+
+    if len(schedule) != expected_batches:
+        raise ValueError(
+            f"Expected {expected_batches} batches, "
+            f"but generated {len(schedule)}."
+        )
+
+    # 7. Validate batch uniqueness
+    batch_keys = ["production_date", "line_id", "channel_id"]
+
+    if schedule.duplicated(subset=batch_keys).any():
+        raise ValueError("Duplicate production batches detected.")
+
+    # 8. Validate economic parameters
+    if schedule["demand_index"].isna().any():
+        raise ValueError("Missing annual demand parameters.")
+
+    logger.info("Production schedule validation passed.")
+    logger.info("Generated %d batches.", len(schedule))
+
+    return schedule
+
+
+# Allocate products across production lines
+def allocate_products(
+    schedule: pd.DataFrame,
+    reference_data: dict[str, pd.DataFrame]
+) -> pd.DataFrame:
+    """Allocate products using a weekly rotation schedule."""
+
+    logger.info("Starting weekly product allocation.")
+
+    schedule = schedule.copy()
+
+    products = (
+        reference_data["products"]
+        .sort_values("sku")
+        .reset_index(drop=True)
+        .copy()
+    )
+
+    total_products = len(products)
+
+    if total_products == 0:
+        raise ValueError("No active products available.")
+
+    # Assign a sequential position to each product
+    products["product_position"] = np.arange(total_products)
+
+    # Assign a sequential position to each production line
+    line_position = (
+        schedule["line_code"]
+        .rank(method="dense")
+        .astype(int) - 1
+    )
+
+    # Calculate elapsed weeks since the simulation start
+    start_date = pd.Timestamp("2021-01-01")
+
+    week_offset = (
+        schedule["production_date"] - start_date
+    ).dt.days // 7
+
+    # Apply cyclic weekly rotation
+    schedule["product_position"] = (
+        line_position + week_offset
+    ) % total_products
+
+    # Merge product attributes
+    schedule = schedule.merge(
+        products[
+            [
+                "product_position",
+                "product_id",
+                "sku",
+                "product_name",
+                "base_price",
+                "base_cost"
+            ]
+        ],
+        on="product_position",
+        how="left",
+        validate="many_to_one"
+    )
+
+    # Remove temporary calculation column
+    schedule = schedule.drop(columns=["product_position"])
+
+    # Validate product allocation
+    if schedule["product_id"].isna().any():
+        raise ValueError("Missing product assignments.")
+
+    logger.info(
+        "Product allocation completed for %d batches.",
+        len(schedule)
+    )
+
+    return schedule
+
 # Main execution
 def main() -> None:
-    """Load and inspect production reference data."""
+    """Execute the synthetic production data pipeline."""
 
     engine = create_database_engine()
 
     try:
-        logger.info("Starting reference data extraction.")
+        logger.info("Starting production data pipeline.")
 
         reference_data = load_reference_data(engine)
 
-        print(reference_data["products"].head())
-        print(reference_data["calendar"].head())
+        schedule = generate_production_schedule(reference_data)
 
-        logger.info("Reference data loaded successfully.")
+        schedule = allocate_products(schedule, reference_data)
+
+        logger.info("Pipeline completed successfully.")
 
     finally:
         engine.dispose()
